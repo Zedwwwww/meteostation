@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP8266 气象站 · Метеостанция</title>
+<style>
+:root{--bg:#f4f4f0;--panel:#fff;--ink:#1b1f24;--muted:#6b7280;--border:#d8dce2}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif}
+.wrap{max-width:860px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:14px}
+.avatar{width:54px;height:58px;border-radius:10px;background:#e6e6e6;border:1px solid var(--border);object-fit:contain;flex:0 0 auto;display:block}
+h1{font-size:19px;margin:0;font-weight:650}
+.sub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.55}
+#net{margin-left:auto;font-size:12px;color:#2e7d32;white-space:nowrap}
+#net.off{color:#c62828}
+.nodes{display:grid;gap:12px}
+.node{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.nhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-bottom:1px solid #eef0f3;padding-bottom:8px;margin-bottom:10px;flex-wrap:wrap}
+.ntitle{font-size:15px;font-weight:650}
+.ntitle small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+.nstate{font-size:12px;color:#2e7d32;white-space:nowrap}
+.nstate.off{color:#c62828}
+.stats{display:flex;gap:24px;flex-wrap:wrap}
+.k{font-size:12px;color:var(--muted);line-height:1.4}
+.v{font-size:24px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.v small{font-size:12px;font-weight:400;color:var(--muted);margin-left:3px;letter-spacing:0}
+.chart{border:1px solid #eef0f3;border-radius:8px;padding:8px 10px 4px;margin-top:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.grid2 .chart{margin-top:0}
+.chead{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:2px;gap:8px}
+.chead b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;height:140px}
+footer{margin-top:12px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="avatar" src="data:image/png;base64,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" alt="site logo">
+    <div>
+      <h1>ESP8266 气象站 · Метеостанция</h1>
+      <div class="sub">三节点采集 · 3 узла сбора данных · Проект 1.1<br>节点 A 网关+光照 / Узел A шлюз и освещённость · 节点 B DHT11 / Узел B · 节点 C 磁开关 KY-003 / Узел C · Магнитный датчик</div>
+    </div>
+    <div id="net">● 在线 / В сети</div>
+  </header>
+
+  <div class="nodes">
+    <section class="node">
+      <div class="nhead">
+        <div class="ntitle">节点 A · 网关 + 光照 <small>Узел A · Шлюз и освещённость (KY-018)</small></div>
+        <div class="nstate" id="na">● 在线 / В сети</div>
+      </div>
+      <div class="stats">
+        <div><div class="k">光照 ADC / Освещённость (АЦП)</div><div class="v"><span id="light_raw">--</span><small>/1023</small></div></div>
+        <div><div class="k">光照电压 / Напряжение</div><div class="v"><span id="light_mv">--</span><small>mV</small></div></div>
+      </div>
+      <div class="chart"><div class="chead"><span>光照 ADC · Освещённость (0–1023)</span><span>最新 / Сейчас <b id="v_l">--</b></span></div><canvas id="c_l"></canvas></div>
+    </section>
+
+    <section class="node">
+      <div class="nhead">
+        <div class="ntitle">节点 B · 温湿度 <small>Узел B · Температура и влажность (DHT11)</small></div>
+        <div class="nstate off" id="nb">● 离线 / Не в сети</div>
+      </div>
+      <div class="stats">
+        <div><div class="k">温度 / Температура</div><div class="v"><span id="t">--</span><small>°C</small></div></div>
+        <div><div class="k">湿度 / Влажность</div><div class="v"><span id="h">--</span><small>%RH</small></div></div>
+      </div>
+      <div class="grid2">
+        <div class="chart"><div class="chead"><span>温度 (°C) · Температура</span><span>最新 / Сейчас <b id="v_t">--</b></span></div><canvas id="c_t"></canvas></div>
+        <div class="chart"><div class="chead"><span>湿度 (%RH) · Влажность</span><span>最新 / Сейчас <b id="v_h">--</b></span></div><canvas id="c_h"></canvas></div>
+      </div>
+    </section>
+
+    <section class="node">
+      <div class="nhead">
+        <div class="ntitle">节点 C · 磁开关 <small>Узел C · Магнитный датчик (KY-003)</small></div>
+        <div class="nstate off" id="nc">● 离线 / Не в сети</div>
+      </div>
+      <div class="stats">
+        <div><div class="k">磁铁接近 / Магнит рядом</div><div class="v"><span id="mag">--</span></div></div>
+        <div><div class="k">S 输出电平 / Уровень S</div><div class="v"><span id="slevel">--</span></div></div>
+      </div>
+      <div class="chart"><div class="chead"><span>磁开关历史 (1=磁铁靠近) · История (1 = магнит рядом)</span><span>最新 / Сейчас <b id="v_c">--</b></span></div><canvas id="c_c"></canvas></div>
+    </section>
+  </div>
+
+  <footer><span id="status">等待数据… / Ожидание данных…</span><span>每 2 秒刷新 · 曲线保留最近 60 点（约 2 分钟）· 滤波：16 点去极值平均 + 5 点中值<br>Обновление каждые 2 с · последние 60 точек (~2 мин)</span></footer>
+</div>
+
+<script>
+var MAXN = 60;
+var H = {l: [], t: [], h: [], c: []};
+var charts = [
+  {id:'c_l', key:'l', color:'#b26a00', unit:'',    minRange:24, dec:0, valEl:'v_l'},
+  {id:'c_t', key:'t', color:'#c0392b', unit:'°C',  minRange:1,  dec:1, valEl:'v_t'},
+  {id:'c_h', key:'h', color:'#1c7c8c', unit:'%RH', minRange:2,  dec:1, valEl:'v_h'},
+  {id:'c_c', key:'c', color:'#5b5f97', unit:'',    minRange:1,  dec:0, valEl:'v_c'}
+];
+
+function drawChart(cfg){
+  var cv = document.getElementById(cfg.id);
+  if(!cv) return;
+  var dpr = window.devicePixelRatio || 1;
+  var W = cv.clientWidth || 360, Hh = cv.clientHeight || 140;
+  if(cv.width !== Math.round(W*dpr) || cv.height !== Math.round(Hh*dpr)){
+    cv.width = Math.round(W*dpr); cv.height = Math.round(Hh*dpr);
+  }
+  var x = cv.getContext('2d');
+  x.setTransform(dpr,0,0,dpr,0,0);
+  x.clearRect(0,0,W,Hh);
+  var data = H[cfg.key];
+  var pl = 38, pr = 8, pt = 8, pb = 18;
+  var pw = W - pl - pr, ph = Hh - pt - pb;
+  x.font = '11px system-ui,-apple-system,"Microsoft YaHei",sans-serif';
+  if(data.length === 0){
+    x.fillStyle = '#9aa3af'; x.textAlign = 'center';
+    x.fillText('暂无数据 / Нет данных', W/2, Hh/2 + 4);
+    return;
+  }
+  var mn = Math.min.apply(null, data), mx = Math.max.apply(null, data);
+  if(mx - mn < cfg.minRange){
+    var mid = (mn + mx)/2;
+    mn = mid - cfg.minRange/2; mx = mid + cfg.minRange/2;
+  }
+  var pad = (mx - mn) * 0.15;
+  mn -= pad; mx += pad;
+
+  x.strokeStyle = '#e9ecf1'; x.lineWidth = 1;
+  for(var g = 0; g <= 3; g++){
+    var gy = pt + ph*g/3;
+    x.beginPath(); x.moveTo(pl, gy); x.lineTo(W - pr, gy); x.stroke();
+    var gv = mx - (mx - mn) * g/3;
+    x.fillStyle = '#8a93a0'; x.textAlign = 'right';
+    x.fillText(gv.toFixed(cfg.dec), pl - 5, gy + 4);
+  }
+  function px(i){ return data.length > 1 ? pl + pw*i/(MAXN - 1) : pl; }
+  function py(v){ return pt + ph*(1 - (v - mn)/(mx - mn)); }
+
+  x.beginPath();
+  x.moveTo(px(0), pt + ph);
+  for(var i = 0; i < data.length; i++) x.lineTo(px(i), py(data[i]));
+  if(data.length === 1) x.lineTo(px(0) + 1, py(data[0]));
+  x.lineTo(px(data.length - 1), pt + ph);
+  x.closePath();
+  x.fillStyle = cfg.color + '14';
+  x.fill();
+
+  x.beginPath();
+  for(var j = 0; j < data.length; j++){
+    if(j === 0) x.moveTo(px(j), py(data[j])); else x.lineTo(px(j), py(data[j]));
+  }
+  x.strokeStyle = cfg.color; x.lineWidth = 2; x.lineJoin = 'round'; x.lineCap = 'round';
+  x.stroke();
+
+  var li = data.length - 1;
+  x.beginPath(); x.arc(px(li), py(data[li]), 3, 0, Math.PI*2);
+  x.fillStyle = '#fff'; x.fill();
+  x.lineWidth = 1.6; x.strokeStyle = cfg.color; x.stroke();
+
+  x.fillStyle = '#9aa3af';
+  x.textAlign = 'left'; x.fillText('2 分钟前 / 2 мин', pl, Hh - 4);
+  x.textAlign = 'right'; x.fillText('现在 / сейчас', W - pr, Hh - 4);
+
+  var el = document.getElementById(cfg.valEl);
+  if(el) el.textContent = data[li].toFixed(cfg.dec) + (cfg.unit ? (' ' + cfg.unit) : '');
+}
+
+function redraw(){ for(var i = 0; i < charts.length; i++) drawChart(charts[i]); }
+window.addEventListener('resize', redraw);
+
+function setNode(id, ok){
+  var el = document.getElementById(id);
+  el.className = ok ? 'nstate' : 'nstate off';
+  el.textContent = ok ? '● 在线 / В сети' : '● 离线 / Не в сети';
+}
+function setNet(ok, text){
+  var n = document.getElementById('net');
+  n.className = ok ? '' : 'off';
+  n.textContent = '● ' + text;
+}
+
+function poll(){
+  fetch('/api/data', {cache:'no-store'})
+    .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(d){
+      document.getElementById('light_raw').textContent = d.light_raw;
+      document.getElementById('light_mv').textContent = d.light_mv;
+      H.l.push(d.light_raw);
+      if(H.l.length > MAXN) H.l.shift();
+      setNode('na', true);
+
+      var b = !!d.dht_ok;
+      if(b){
+        document.getElementById('t').textContent = (d.temp_c10/10).toFixed(1);
+        document.getElementById('h').textContent = (d.hum_pct10/10).toFixed(1);
+        H.t.push(d.temp_c10/10); H.h.push(d.hum_pct10/10);
+        if(H.t.length > MAXN) H.t.shift();
+        if(H.h.length > MAXN) H.h.shift();
+      } else {
+        document.getElementById('t').textContent = '--';
+        document.getElementById('h').textContent = '--';
+      }
+      setNode('nb', b);
+
+      var c = !!d.mag_ok;
+      if(c){
+        var near = !!d.mag;
+        document.getElementById('mag').textContent = near ? '是 / Да' : '否 / Нет';
+        document.getElementById('slevel').textContent = near ? '0' : '1';
+        H.c.push(near ? 1 : 0);
+        if(H.c.length > MAXN) H.c.shift();
+      } else {
+        document.getElementById('mag').textContent = '--';
+        document.getElementById('slevel').textContent = '--';
+      }
+      setNode('nc', c);
+
+      setNet(true, '在线 / В сети');
+      document.getElementById('status').textContent =
+        'light_seq ' + d.light_seq + ' · dht_seq ' + d.dht_seq + ' · mag_seq ' + d.mag_seq + ' · ' + new Date().toLocaleTimeString();
+      redraw();
+    })
+    .catch(function(){
+      setNet(false, '离线 / Не в сети');
+      document.getElementById('status').textContent = '连接断开，重试中… / Связь потеряна, повтор…';
+    });
+}
+poll();
+setInterval(poll, 2000);
+</script>
+</body>
+</html>

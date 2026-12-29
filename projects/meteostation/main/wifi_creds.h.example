@@ -1,0 +1,9 @@
+/* wifi_creds.h.example -- copy to wifi_creds.h and fill in your values.
+ * wifi_creds.h is ignored by git and must never be committed.
+ * Only 2.4 GHz Wi-Fi is supported by ESP8266.
+ */
+#pragma once
+
+#define WIFI_SSID        "YOUR_WIFI_SSID"
+#define WIFI_PASSWORD    "YOUR_WIFI_PASSWORD"
+#define WIFI_MAX_RETRY   10

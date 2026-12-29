@@ -1,0 +1,32 @@
+# --- personal Wi-Fi credentials: never commit ---
+projects/*/main/wifi_creds.h
+
+# --- build outputs and logs ---
+projects/*/build/
+projects/**/*.o
+projects/**/*.a
+projects/**/*.bin
+projects/**/*.elf
+projects/**/*.map
+*.log
+projects/*.log
+projects/**/*.log
+*.bak
+*.bak_*
+*.orig
+
+# --- third-party SDK, toolchain and downloads (not our code) ---
+/sdk/
+/toolchain/
+/msys64/
+/python/
+/dl/
+
+# --- obsolete experiments and backups ---
+/projects/hello_world_test/
+/projects/node_ds18/
+/projects/meteostation_single_backup/
+/projects/crops/
+
+# --- one-off local helper scripts (contain old credentials / IPs) ---
+/projects/update_*.py
